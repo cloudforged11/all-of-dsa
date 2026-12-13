@@ -1,6 +1,7 @@
 import os, sys, json
 from dotenv import load_dotenv
 from groq import Groq
+import subprocess, tempfile
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "algorithms"))
 from knowledge import search_notes
@@ -19,7 +20,21 @@ def visualize(algorithm, array):
     path, n = create_animation(array)
     return f"Animation saved to {path} with {n} steps."
 
-TOOL_FUNCTIONS = {"visualize": visualize, "search_notes": search_notes}
+def run_code(code, tests):
+    full = code + "\n\n" + tests + "\nprint('ALL TESTS PASSED')"
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
+        f.write(full)
+        path = f.name
+    try:
+        r = subprocess.run([sys.executable, path], capture_output=True, text=True, timeout=5)
+        out = (r.stdout + r.stderr).strip()
+        return out[-1500:] if out else "No output"
+    except subprocess.TimeoutExpired:
+        return "Timed out after 5 seconds"
+    finally:
+        os.remove(path)
+
+TOOL_FUNCTIONS = {"visualize": visualize, "search_notes": search_notes, "run_code": run_code}
 
 # ---- tool description the LLM reads ----
 TOOLS = [
@@ -50,10 +65,25 @@ TOOLS = [
             },
         },
     },
+        {
+        "type": "function",
+        "function": {
+            "name": "run_code",
+            "description": "Run Python code together with assert-based tests and return the result. Use this to verify any code before showing it to the user.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "code": {"type": "string", "description": "The Python function to test"},
+                    "tests": {"type": "string", "description": "Python assert statements that test the code"},
+                },
+                "required": ["code", "tests"],
+            },
+        },
+    },
 ]
 
 messages = [{"role": "system",
-             "content": "You are a DSA tutor. For concept questions, call search_notes first and answer from the notes. When the user asks to show, visualize, animate or see an algorithm run, you MUST call the visualize tool and must not write a manual trace yourself. After visualize succeeds, tell the user to open the saved HTML file. Keep explanations short."}]
+             "content": "You are a DSA tutor. For concept questions, call search_notes first and answer from the notes. When the user asks to show, visualize, animate or see an algorithm run, you MUST call the visualize tool and must not write a manual trace yourself. After visualize succeeds, tell the user to open the saved HTML file. Keep explanations short.When the user asks for code, write it in Python, call run_code with assert tests, and if it fails, fix it and call run_code again. Only show code that passed. Keep explanations short."}]
 
 def call_llm():
     for attempt in range(3):
