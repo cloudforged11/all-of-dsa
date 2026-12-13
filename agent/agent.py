@@ -8,16 +8,24 @@ from knowledge import search_notes
 from make_animation import create_animation
 from groq import RateLimitError
 from groq import RateLimitError, BadRequestError
+from binary_search import create_binary_animation
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "qwen/qwen3.8-27b"   # same model that worked in test_llm.py
+LAST_ANIMATION = {"path": None}
 
 # ---- the tool ----
-def visualize(algorithm, array):
-    if algorithm != "bubble_sort":
-        return "Only bubble_sort is supported right now."
-    path, n = create_animation(array)
+def visualize(algorithm, array, target=None):
+    if algorithm == "bubble_sort":
+        path, n = create_animation(array)
+    elif algorithm == "binary_search":
+        if target is None:
+            return "binary_search needs a target value."
+        path, n = create_binary_animation(array, target)
+    else:
+        return "Not supported. Supported algorithms: bubble_sort, binary_search."
+    LAST_ANIMATION["path"] = path
     return f"Animation saved to {path} with {n} steps."
 
 def run_code(code, tests):
@@ -42,14 +50,15 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "visualize",
-            "description": "Create an animation of a DSA algorithm running on an input array. Use this whenever the user asks to show, visualize or animate an algorithm. Supported algorithms: bubble_sort.",
+            "description": "Create an animation of a DSA algorithm. Use whenever the user asks to show, visualize or animate an algorithm. Supported algorithms: bubble_sort, binary_search. binary_search also needs a target value.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "algorithm": {"type": "string"},
                     "array": {"type": "array", "items": {"type": "integer"}},
+                    "target": {"type": "integer", "description": "Value to search for (binary_search only)"},
                 },
-                "required": ["algorithm", "array"],
+            "required": ["algorithm", "array"],
             },
         },
     },
