@@ -63,10 +63,13 @@ render();
 </html>
 """
 
-steps = bubble_sort_steps([5, 2, 9, 1, 7, 3])
-html = TEMPLATE.replace("__STEPS__", json.dumps(steps))
+def create_animation(arr, path="frontend/bubble_sort.html"):
+    steps = bubble_sort_steps(arr)
+    html = TEMPLATE.replace("__STEPS__", json.dumps(steps))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(html)
+    return path, len(steps)
 
-with open("frontend/bubble_sort.html", "w", encoding="utf-8") as f:
-    f.write(html)
-
-print("Created frontend/bubble_sort.html with", len(steps), "steps")
+if __name__ == "__main__":
+    path, n = create_animation([5, 2, 9, 1, 7, 3])
+    print("Created", path, "with", n, "steps")
