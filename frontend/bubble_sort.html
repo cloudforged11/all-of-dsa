@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bubble Sort</title>
+<style>
+  body { font-family: sans-serif; text-align: center; margin-top: 40px; }
+  #chart { display: flex; align-items: flex-end; justify-content: center;
+           gap: 8px; height: 220px; }
+  .bar { width: 50px; background: #4a90d9; color: white; padding-top: 4px;
+         transition: height 0.3s; }
+  .bar.compare { background: #f5c518; color: black; }
+  .bar.swap { background: #e74c3c; }
+  .bar.done { background: #2ecc71; }
+  button { margin: 16px 4px; padding: 8px 16px; font-size: 16px; }
+</style>
+</head>
+<body>
+  <h2>Bubble Sort</h2>
+  <div id="chart"></div>
+  <p id="label"></p>
+  <button onclick="prev()">Prev</button>
+  <button id="playBtn" onclick="togglePlay()">Play</button>
+  <button onclick="next()">Next</button>
+<script>
+const steps = [{"type": "compare", "i": 0, "j": 1, "array": [5, 2, 9, 1, 7, 3]}, {"type": "swap", "i": 0, "j": 1, "array": [2, 5, 9, 1, 7, 3]}, {"type": "compare", "i": 1, "j": 2, "array": [2, 5, 9, 1, 7, 3]}, {"type": "compare", "i": 2, "j": 3, "array": [2, 5, 9, 1, 7, 3]}, {"type": "swap", "i": 2, "j": 3, "array": [2, 5, 1, 9, 7, 3]}, {"type": "compare", "i": 3, "j": 4, "array": [2, 5, 1, 9, 7, 3]}, {"type": "swap", "i": 3, "j": 4, "array": [2, 5, 1, 7, 9, 3]}, {"type": "compare", "i": 4, "j": 5, "array": [2, 5, 1, 7, 9, 3]}, {"type": "swap", "i": 4, "j": 5, "array": [2, 5, 1, 7, 3, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [2, 5, 1, 7, 3, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [2, 5, 1, 7, 3, 9]}, {"type": "swap", "i": 1, "j": 2, "array": [2, 1, 5, 7, 3, 9]}, {"type": "compare", "i": 2, "j": 3, "array": [2, 1, 5, 7, 3, 9]}, {"type": "compare", "i": 3, "j": 4, "array": [2, 1, 5, 7, 3, 9]}, {"type": "swap", "i": 3, "j": 4, "array": [2, 1, 5, 3, 7, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [2, 1, 5, 3, 7, 9]}, {"type": "swap", "i": 0, "j": 1, "array": [1, 2, 5, 3, 7, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [1, 2, 5, 3, 7, 9]}, {"type": "compare", "i": 2, "j": 3, "array": [1, 2, 5, 3, 7, 9]}, {"type": "swap", "i": 2, "j": 3, "array": [1, 2, 3, 5, 7, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [1, 2, 3, 5, 7, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [1, 2, 3, 5, 7, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [1, 2, 3, 5, 7, 9]}, {"type": "done", "array": [1, 2, 3, 5, 7, 9]}];
+let idx = 0, timer = null;
+const chart = document.getElementById('chart');
+const label = document.getElementById('label');
+
+function render() {
+  const s = steps[idx];
+  const max = Math.max(...s.array);
+  chart.innerHTML = '';
+  s.array.forEach((v, k) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = (v / max * 200) + 'px';
+    bar.textContent = v;
+    if (s.type === 'done') bar.classList.add('done');
+    else if (k === s.i || k === s.j) bar.classList.add(s.type);
+    chart.appendChild(bar);
+  });
+  label.textContent = 'Step ' + (idx + 1) + '/' + steps.length + ': ' +
+    (s.type === 'done' ? 'Sorted!' : s.type + ' index ' + s.i + ' and ' + s.j);
+}
+function next() { if (idx < steps.length - 1) { idx++; render(); } else stop(); }
+function prev() { if (idx > 0) { idx--; render(); } }
+function stop() { clearInterval(timer); timer = null;
+                  document.getElementById('playBtn').textContent = 'Play'; }
+function togglePlay() {
+  if (timer) { stop(); return; }
+  if (idx === steps.length - 1) idx = 0;
+  document.getElementById('playBtn').textContent = 'Pause';
+  timer = setInterval(next, 700);
+}
+render();
+</script>
+</body>
+</html>
