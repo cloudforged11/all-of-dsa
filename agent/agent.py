@@ -13,7 +13,7 @@ from bfs import create_bfs_animation
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-MODEL = "qwen/qwen3.8-27b"   # same model that worked in test_llm.py
+MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]   # same model that worked in test_llm.py
 LAST_ANIMATION = {"path": None}
 TOOL_LOG = []
 
@@ -102,22 +102,37 @@ TOOLS = [
     },
 ]
 
+if os.getenv("ENABLE_RUN_CODE", "false").lower() != "true":
+    TOOLS = [t for t in TOOLS if t["function"]["name"] != "run_code"]
+
 messages = [{"role": "system",
-             "content": "You are a DSA tutor. For concept questions, call search_notes first and answer from the notes. When the user asks to show, visualize, animate or see an algorithm run, you MUST call the visualize tool and must not write a manual trace yourself. After visualize succeeds, tell the user to open the saved HTML file. Keep explanations short.When the user asks for code, write it in Python, call run_code with assert tests, and if it fails, fix it and call run_code again. Only show code that passed. Keep explanations short. If visualize says an algorithm is not supported, tell the user that. Never animate a different algorithm instead."}]
+             "content": "You are a DSA tutor. For concept questions, call search_notes first and answer from the notes. When the user asks to show, visualize, animate or see an algorithm run, you MUST call the visualize tool and must not write a manual trace yourself. After visualize succeeds, tell the user to open the saved HTML file. Keep explanations short.When the user asks for code, write it in Python, call run_code with assert tests, and if it fails, fix it and call run_code again. Only show code that passed. Keep explanations short. If visualize says an algorithm is not supported, tell the user that. Never animate a different algorithm instead. When you use search_notes, mention the note name you used, like (source: array.md). If the notes don't cover the question, say so, then answer from general knowledge."}]
 
 def call_llm():
-    for attempt in range(3):
-        try:
-            return client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS,
-                max_tokens=700, temperature=0.3,
-            )
-        except BadRequestError:
-            print(f"[invalid tool call, retrying {attempt + 1}/3]")
-    raise RuntimeError("Model kept producing invalid tool calls")
+    for model in MODELS:
+        for attempt in range(2):
+            try:
+                return client.chat.completions.create(
+                    model=model, messages=messages, tools=TOOLS,
+                    max_tokens=700, temperature=0.3,
+                )
+            except RateLimitError:
+                print(f"[rate limited on {model}, trying next model]")
+                break
+            except BadRequestError:
+                print(f"[invalid tool call on {model}, retrying]")
+    raise RateLimitError("All models are rate limited", response=None, body=None)
+
+
+def trim_history(keep=6):
+    system = messages[:1]
+    rest = [m for m in messages[1:]
+            if isinstance(m, dict) and m["role"] in ("user", "assistant") and m.get("content")]
+    messages[:] = system + rest[-keep:]
 
 # ---- the agent loop ----
 def run_agent(question):
+    trim_history()
     messages.append({"role": "user", "content": question})
     while True:
         resp = call_llm()

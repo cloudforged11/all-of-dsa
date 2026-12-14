@@ -23,7 +23,10 @@ for q in questions:
             break
 
     used = list(dict.fromkeys(A.TOOL_LOG))
-    ok = set(q["expected_tools"]).issubset(used) and not answer.startswith("ERROR")
+    forbidden = q.get("forbidden_tools", [])
+    ok = (set(q["expected_tools"]).issubset(used)
+          and not any(t in used for t in forbidden)
+          and not answer.startswith("ERROR"))
     passed += ok
     results.append({"question": q["question"], "expected": q["expected_tools"],
                     "used": used, "passed": ok, "answer": answer})

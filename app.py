@@ -6,6 +6,17 @@ from groq import RateLimitError
 sys.path.insert(0, "agent")
 import agent as dsa_agent
 
+import os
+import knowledge
+
+os.makedirs("frontend", exist_ok=True)
+
+@st.cache_resource
+def init_index():
+    knowledge.build_index()
+
+init_index()
+
 st.set_page_config(page_title="All of DSA", page_icon="📚")
 st.title("📚 All of DSA")
 st.caption("Ask for explanations, code, or animations.")
