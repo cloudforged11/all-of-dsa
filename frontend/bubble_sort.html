@@ -2,58 +2,143 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Bubble Sort</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  body { font-family: sans-serif; text-align: center; margin-top: 40px; }
-  #chart { display: flex; align-items: flex-end; justify-content: center;
-           gap: 8px; height: 220px; }
-  .bar { width: 50px; background: #4a90d9; color: white; padding-top: 4px;
-         transition: height 0.3s; }
-  .bar.compare { background: #f5c518; color: black; }
-  .bar.swap { background: #e74c3c; }
-  .bar.done { background: #2ecc71; }
-  button { margin: 16px 4px; padding: 8px 16px; font-size: 16px; }
+:root { --bg:#ffffff; --panel:#f1f4f9; --text:#1f2937; --muted:#6b7280;
+        --bar:#4a90d9; --cmp:#f5c518; --swap:#ef5350; --done:#2ecc71; --accent:#4a90d9; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0e1117; --panel:#1a1f2b; --text:#e5e7eb; --muted:#9ca3af; }
+}
+* { box-sizing: border-box; }
+body { margin:0; padding:14px; font-family: system-ui, sans-serif;
+       background:var(--bg); color:var(--text); }
+h2 { margin:0 0 10px; font-size:20px; }
+#stage { position:relative; height:250px; background:var(--panel); border-radius:12px; overflow:hidden; }
+.bar { position:absolute; bottom:0; display:flex; justify-content:center; padding-top:5px;
+       color:#fff; font-weight:600; background:var(--bar); border-radius:6px 6px 0 0;
+       transition: left .35s ease, height .35s ease, background .2s; }
+.bar.compare { background:var(--cmp); color:#222; }
+.bar.swap { background:var(--swap); }
+.bar.sorted { background:var(--done); }
+#msg { margin:12px 0; padding:10px 14px; background:var(--panel); border-left:4px solid var(--accent);
+       border-radius:6px; min-height:42px; font-size:15px; }
+.row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+button { padding:7px 14px; font-size:15px; border:0; border-radius:8px; cursor:pointer;
+         background:var(--accent); color:#fff; }
+button.ghost { background:var(--panel); color:var(--text); }
+input[type=range] { accent-color: var(--accent); }
+#scrub { flex:1; min-width:140px; }
+.muted { color:var(--muted); font-size:13px; }
+.stat { background:var(--panel); padding:4px 10px; border-radius:20px; margin-right:6px; font-size:13px; }
+pre { margin:8px 0 0; padding:10px 12px; background:var(--panel); border-radius:8px; font-size:13px;
+      overflow-x:auto; }
+.line { display:block; padding:1px 6px; border-radius:4px; white-space:pre; }
+.line.active { background:var(--cmp); color:#222; }
+.legend span { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 4px 0 10px; }
 </style>
 </head>
-<body>
-  <h2>Bubble Sort</h2>
-  <div id="chart"></div>
-  <p id="label"></p>
-  <button onclick="prev()">Prev</button>
-  <button id="playBtn" onclick="togglePlay()">Play</button>
-  <button onclick="next()">Next</button>
+<body tabindex="0">
+  <h2 id="title"></h2>
+  <div id="stage"></div>
+  <div id="msg"></div>
+  <div class="row">
+    <button class="ghost" onclick="restart()" title="Restart">&#x23EE;</button>
+    <button class="ghost" onclick="prev()">&#9664; Prev</button>
+    <button id="playBtn" onclick="togglePlay()">&#9654; Play</button>
+    <button class="ghost" onclick="next()">Next &#9654;</button>
+    <span class="muted">Speed</span>
+    <input id="speed" type="range" min="1" max="5" value="3" oninput="speedChanged()">
+  </div>
+  <div class="row">
+    <input id="scrub" type="range" min="0" value="0" oninput="jump(this.value)">
+    <span id="count" class="muted"></span>
+  </div>
+  <div class="row"><div id="stats"></div></div>
+  <div class="muted legend" id="legend"></div>
+  <pre id="code"></pre>
 <script>
-const steps = [{"type": "compare", "i": 0, "j": 1, "array": [5, 2, 9, 1, 5, 6, 3]}, {"type": "swap", "i": 0, "j": 1, "array": [2, 5, 9, 1, 5, 6, 3]}, {"type": "compare", "i": 1, "j": 2, "array": [2, 5, 9, 1, 5, 6, 3]}, {"type": "compare", "i": 2, "j": 3, "array": [2, 5, 9, 1, 5, 6, 3]}, {"type": "swap", "i": 2, "j": 3, "array": [2, 5, 1, 9, 5, 6, 3]}, {"type": "compare", "i": 3, "j": 4, "array": [2, 5, 1, 9, 5, 6, 3]}, {"type": "swap", "i": 3, "j": 4, "array": [2, 5, 1, 5, 9, 6, 3]}, {"type": "compare", "i": 4, "j": 5, "array": [2, 5, 1, 5, 9, 6, 3]}, {"type": "swap", "i": 4, "j": 5, "array": [2, 5, 1, 5, 6, 9, 3]}, {"type": "compare", "i": 5, "j": 6, "array": [2, 5, 1, 5, 6, 9, 3]}, {"type": "swap", "i": 5, "j": 6, "array": [2, 5, 1, 5, 6, 3, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [2, 5, 1, 5, 6, 3, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [2, 5, 1, 5, 6, 3, 9]}, {"type": "swap", "i": 1, "j": 2, "array": [2, 1, 5, 5, 6, 3, 9]}, {"type": "compare", "i": 2, "j": 3, "array": [2, 1, 5, 5, 6, 3, 9]}, {"type": "compare", "i": 3, "j": 4, "array": [2, 1, 5, 5, 6, 3, 9]}, {"type": "compare", "i": 4, "j": 5, "array": [2, 1, 5, 5, 6, 3, 9]}, {"type": "swap", "i": 4, "j": 5, "array": [2, 1, 5, 5, 3, 6, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [2, 1, 5, 5, 3, 6, 9]}, {"type": "swap", "i": 0, "j": 1, "array": [1, 2, 5, 5, 3, 6, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [1, 2, 5, 5, 3, 6, 9]}, {"type": "compare", "i": 2, "j": 3, "array": [1, 2, 5, 5, 3, 6, 9]}, {"type": "compare", "i": 3, "j": 4, "array": [1, 2, 5, 5, 3, 6, 9]}, {"type": "swap", "i": 3, "j": 4, "array": [1, 2, 5, 3, 5, 6, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [1, 2, 5, 3, 5, 6, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [1, 2, 5, 3, 5, 6, 9]}, {"type": "compare", "i": 2, "j": 3, "array": [1, 2, 5, 3, 5, 6, 9]}, {"type": "swap", "i": 2, "j": 3, "array": [1, 2, 3, 5, 5, 6, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [1, 2, 3, 5, 5, 6, 9]}, {"type": "compare", "i": 1, "j": 2, "array": [1, 2, 3, 5, 5, 6, 9]}, {"type": "compare", "i": 0, "j": 1, "array": [1, 2, 3, 5, 5, 6, 9]}, {"type": "done", "array": [1, 2, 3, 5, 5, 6, 9]}];
+const D = {"title": "Bubble Sort", "renderer": "bars", "values": [5, 2, 9, 1, 7, 3], "code": ["for i in range(n - 1):", "    for j in range(n - 1 - i):", "        if a[j] > a[j + 1]:", "            swap(a[j], a[j + 1])"], "steps": [{"line": 0, "msg": "Start with [5, 2, 9, 1, 7, 3]. Each pass pushes the largest remaining value to the end.", "stats": {"Comparisons": 0, "Swaps": 0}, "state": {"order": [0, 1, 2, 3, 4, 5], "compare": [], "swap": [], "sorted": []}}, {"line": 2, "msg": "Compare 5 and 2", "stats": {"Comparisons": 1, "Swaps": 0}, "state": {"order": [0, 1, 2, 3, 4, 5], "compare": [0, 1], "swap": [], "sorted": []}}, {"line": 3, "msg": "5 > 2, so swap them", "stats": {"Comparisons": 1, "Swaps": 1}, "state": {"order": [1, 0, 2, 3, 4, 5], "compare": [], "swap": [0, 1], "sorted": []}}, {"line": 2, "msg": "Compare 5 and 9", "stats": {"Comparisons": 2, "Swaps": 1}, "state": {"order": [1, 0, 2, 3, 4, 5], "compare": [1, 2], "swap": [], "sorted": []}}, {"line": 2, "msg": "5 <= 9, already in order", "stats": {"Comparisons": 2, "Swaps": 1}, "state": {"order": [1, 0, 2, 3, 4, 5], "compare": [1, 2], "swap": [], "sorted": []}}, {"line": 2, "msg": "Compare 9 and 1", "stats": {"Comparisons": 3, "Swaps": 1}, "state": {"order": [1, 0, 2, 3, 4, 5], "compare": [2, 3], "swap": [], "sorted": []}}, {"line": 3, "msg": "9 > 1, so swap them", "stats": {"Comparisons": 3, "Swaps": 2}, "state": {"order": [1, 0, 3, 2, 4, 5], "compare": [], "swap": [2, 3], "sorted": []}}, {"line": 2, "msg": "Compare 9 and 7", "stats": {"Comparisons": 4, "Swaps": 2}, "state": {"order": [1, 0, 3, 2, 4, 5], "compare": [3, 4], "swap": [], "sorted": []}}, {"line": 3, "msg": "9 > 7, so swap them", "stats": {"Comparisons": 4, "Swaps": 3}, "state": {"order": [1, 0, 3, 4, 2, 5], "compare": [], "swap": [3, 4], "sorted": []}}, {"line": 2, "msg": "Compare 9 and 3", "stats": {"Comparisons": 5, "Swaps": 3}, "state": {"order": [1, 0, 3, 4, 2, 5], "compare": [4, 5], "swap": [], "sorted": []}}, {"line": 3, "msg": "9 > 3, so swap them", "stats": {"Comparisons": 5, "Swaps": 4}, "state": {"order": [1, 0, 3, 4, 5, 2], "compare": [], "swap": [4, 5], "sorted": []}}, {"line": 0, "msg": "Pass 1 done: 9 is now in its final place", "stats": {"Comparisons": 5, "Swaps": 4}, "state": {"order": [1, 0, 3, 4, 5, 2], "compare": [], "swap": [], "sorted": [5]}}, {"line": 2, "msg": "Compare 2 and 5", "stats": {"Comparisons": 6, "Swaps": 4}, "state": {"order": [1, 0, 3, 4, 5, 2], "compare": [0, 1], "swap": [], "sorted": [5]}}, {"line": 2, "msg": "2 <= 5, already in order", "stats": {"Comparisons": 6, "Swaps": 4}, "state": {"order": [1, 0, 3, 4, 5, 2], "compare": [0, 1], "swap": [], "sorted": [5]}}, {"line": 2, "msg": "Compare 5 and 1", "stats": {"Comparisons": 7, "Swaps": 4}, "state": {"order": [1, 0, 3, 4, 5, 2], "compare": [1, 2], "swap": [], "sorted": [5]}}, {"line": 3, "msg": "5 > 1, so swap them", "stats": {"Comparisons": 7, "Swaps": 5}, "state": {"order": [1, 3, 0, 4, 5, 2], "compare": [], "swap": [1, 2], "sorted": [5]}}, {"line": 2, "msg": "Compare 5 and 7", "stats": {"Comparisons": 8, "Swaps": 5}, "state": {"order": [1, 3, 0, 4, 5, 2], "compare": [2, 3], "swap": [], "sorted": [5]}}, {"line": 2, "msg": "5 <= 7, already in order", "stats": {"Comparisons": 8, "Swaps": 5}, "state": {"order": [1, 3, 0, 4, 5, 2], "compare": [2, 3], "swap": [], "sorted": [5]}}, {"line": 2, "msg": "Compare 7 and 3", "stats": {"Comparisons": 9, "Swaps": 5}, "state": {"order": [1, 3, 0, 4, 5, 2], "compare": [3, 4], "swap": [], "sorted": [5]}}, {"line": 3, "msg": "7 > 3, so swap them", "stats": {"Comparisons": 9, "Swaps": 6}, "state": {"order": [1, 3, 0, 5, 4, 2], "compare": [], "swap": [3, 4], "sorted": [5]}}, {"line": 0, "msg": "Pass 2 done: 7 is now in its final place", "stats": {"Comparisons": 9, "Swaps": 6}, "state": {"order": [1, 3, 0, 5, 4, 2], "compare": [], "swap": [], "sorted": [5, 4]}}, {"line": 2, "msg": "Compare 2 and 1", "stats": {"Comparisons": 10, "Swaps": 6}, "state": {"order": [1, 3, 0, 5, 4, 2], "compare": [0, 1], "swap": [], "sorted": [5, 4]}}, {"line": 3, "msg": "2 > 1, so swap them", "stats": {"Comparisons": 10, "Swaps": 7}, "state": {"order": [3, 1, 0, 5, 4, 2], "compare": [], "swap": [0, 1], "sorted": [5, 4]}}, {"line": 2, "msg": "Compare 2 and 5", "stats": {"Comparisons": 11, "Swaps": 7}, "state": {"order": [3, 1, 0, 5, 4, 2], "compare": [1, 2], "swap": [], "sorted": [5, 4]}}, {"line": 2, "msg": "2 <= 5, already in order", "stats": {"Comparisons": 11, "Swaps": 7}, "state": {"order": [3, 1, 0, 5, 4, 2], "compare": [1, 2], "swap": [], "sorted": [5, 4]}}, {"line": 2, "msg": "Compare 5 and 3", "stats": {"Comparisons": 12, "Swaps": 7}, "state": {"order": [3, 1, 0, 5, 4, 2], "compare": [2, 3], "swap": [], "sorted": [5, 4]}}, {"line": 3, "msg": "5 > 3, so swap them", "stats": {"Comparisons": 12, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [], "swap": [2, 3], "sorted": [5, 4]}}, {"line": 0, "msg": "Pass 3 done: 5 is now in its final place", "stats": {"Comparisons": 12, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [], "swap": [], "sorted": [5, 4, 3]}}, {"line": 2, "msg": "Compare 1 and 2", "stats": {"Comparisons": 13, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [0, 1], "swap": [], "sorted": [5, 4, 3]}}, {"line": 2, "msg": "1 <= 2, already in order", "stats": {"Comparisons": 13, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [0, 1], "swap": [], "sorted": [5, 4, 3]}}, {"line": 2, "msg": "Compare 2 and 3", "stats": {"Comparisons": 14, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [1, 2], "swap": [], "sorted": [5, 4, 3]}}, {"line": 2, "msg": "2 <= 3, already in order", "stats": {"Comparisons": 14, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [1, 2], "swap": [], "sorted": [5, 4, 3]}}, {"line": 0, "msg": "Pass 4 done: 3 is now in its final place", "stats": {"Comparisons": 14, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [], "swap": [], "sorted": [5, 4, 3, 2]}}, {"line": 2, "msg": "Compare 1 and 2", "stats": {"Comparisons": 15, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [0, 1], "swap": [], "sorted": [5, 4, 3, 2]}}, {"line": 2, "msg": "1 <= 2, already in order", "stats": {"Comparisons": 15, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [0, 1], "swap": [], "sorted": [5, 4, 3, 2]}}, {"line": 0, "msg": "Pass 5 done: 2 is now in its final place", "stats": {"Comparisons": 15, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [], "swap": [], "sorted": [5, 4, 3, 2, 1]}}, {"line": 0, "msg": "Sorted! Result: [1, 2, 3, 5, 7, 9]", "stats": {"Comparisons": 15, "Swaps": 8}, "state": {"order": [3, 1, 5, 0, 4, 2], "compare": [], "swap": [], "sorted": [0, 1, 2, 3, 4, 5]}}]};
+const steps = D.steps;
 let idx = 0, timer = null;
-const chart = document.getElementById('chart');
-const label = document.getElementById('label');
+const $ = id => document.getElementById(id);
+
+const renderers = {
+  bars: {
+    legend: [['var(--bar)', 'unsorted'], ['var(--cmp)', 'comparing'],
+             ['var(--swap)', 'swapping'], ['var(--done)', 'sorted']],
+    init() {
+      const stage = $('stage');
+      stage.innerHTML = '';
+      this.els = {};
+      this.max = Math.max(1, ...D.values);
+      D.values.forEach((v, id) => {
+        const b = document.createElement('div');
+        b.className = 'bar';
+        b.textContent = v;
+        stage.appendChild(b);
+        this.els[id] = b;
+      });
+    },
+    draw(s) {
+      const stage = $('stage');
+      const n = D.values.length;
+      const W = stage.clientWidth;
+      const stride = Math.max(18, Math.min(80, Math.floor((W - 20) / Math.max(n, 1))));
+      const bw = Math.max(stride - 8, 10);
+      const offset = (W - stride * n) / 2;
+      const H = stage.clientHeight - 20;
+      s.order.forEach((id, pos) => {
+        const el = this.els[id];
+        el.style.width = bw + 'px';
+        el.style.height = Math.max(24, D.values[id] / this.max * H) + 'px';
+        el.style.left = (offset + pos * stride) + 'px';
+        el.className = 'bar';
+        if (s.sorted.includes(pos)) el.classList.add('sorted');
+        if (s.compare.includes(pos)) el.classList.add('compare');
+        if (s.swap.includes(pos)) el.classList.add('swap');
+      });
+    }
+  }
+};
+const R = renderers[D.renderer];
 
 function render() {
   const s = steps[idx];
-  const max = Math.max(...s.array);
-  chart.innerHTML = '';
-  s.array.forEach((v, k) => {
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    bar.style.height = (v / max * 200) + 'px';
-    bar.textContent = v;
-    if (s.type === 'done') bar.classList.add('done');
-    else if (k === s.i || k === s.j) bar.classList.add(s.type);
-    chart.appendChild(bar);
-  });
-  label.textContent = 'Step ' + (idx + 1) + '/' + steps.length + ': ' +
-    (s.type === 'done' ? 'Sorted!' : s.type + ' index ' + s.i + ' and ' + s.j);
+  R.draw(s.state);
+  $('msg').textContent = s.msg;
+  $('count').textContent = 'Step ' + (idx + 1) + ' / ' + steps.length;
+  $('scrub').value = idx;
+  document.querySelectorAll('.line').forEach((el, k) => el.classList.toggle('active', k === s.line));
+  $('stats').innerHTML = Object.entries(s.stats)
+    .map(([k, v]) => '<span class="stat"><b>' + v + '</b> ' + k + '</span>').join('');
 }
+function delay() { return [1400, 1000, 700, 400, 200][$('speed').value - 1]; }
 function next() { if (idx < steps.length - 1) { idx++; render(); } else stop(); }
 function prev() { if (idx > 0) { idx--; render(); } }
-function stop() { clearInterval(timer); timer = null;
-                  document.getElementById('playBtn').textContent = 'Play'; }
+function jump(v) { idx = parseInt(v); render(); }
+function restart() { stop(); idx = 0; render(); }
+function stop() { clearInterval(timer); timer = null; $('playBtn').innerHTML = '&#9654; Play'; }
 function togglePlay() {
   if (timer) { stop(); return; }
   if (idx === steps.length - 1) idx = 0;
-  document.getElementById('playBtn').textContent = 'Pause';
-  timer = setInterval(next, 700);
+  $('playBtn').innerHTML = '&#10074;&#10074; Pause';
+  timer = setInterval(next, delay());
 }
+function speedChanged() { if (timer) { clearInterval(timer); timer = setInterval(next, delay()); } }
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  if (e.code === 'ArrowRight') next();
+  if (e.code === 'ArrowLeft') prev();
+});
+window.addEventListener('resize', render);
+
+$('title').textContent = D.title;
+$('scrub').max = steps.length - 1;
+$('code').innerHTML = D.code.map(l => '<span class="line"></span>').join('');
+document.querySelectorAll('.line').forEach((el, k) => el.textContent = D.code[k]);
+$('legend').innerHTML = R.legend.map(([c, t]) => '<span style="background:' + c + '"></span>' + t).join('');
+R.init();
 render();
 </script>
 </body>

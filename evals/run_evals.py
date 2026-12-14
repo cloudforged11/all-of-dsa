@@ -5,6 +5,9 @@ from groq import RateLimitError
 
 with open("evals/questions.json", encoding="utf-8") as f:
     questions = json.load(f)
+    if len(sys.argv) > 1:
+        keys = sys.argv[1:]
+        questions = [q for q in questions if any(k.lower() in q["question"].lower() for k in keys)]
 
 results, passed = [], 0
 for q in questions:

@@ -1,73 +1,51 @@
-import json
-from bubble_sort import bubble_sort_steps
+from player import build_html
 
-TEMPLATE = """<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Bubble Sort</title>
-<style>
-  body { font-family: sans-serif; text-align: center; margin-top: 40px; }
-  #chart { display: flex; align-items: flex-end; justify-content: center;
-           gap: 8px; height: 220px; }
-  .bar { width: 50px; background: #4a90d9; color: white; padding-top: 4px;
-         transition: height 0.3s; }
-  .bar.compare { background: #f5c518; color: black; }
-  .bar.swap { background: #e74c3c; }
-  .bar.done { background: #2ecc71; }
-  button { margin: 16px 4px; padding: 8px 16px; font-size: 16px; }
-</style>
-</head>
-<body>
-  <h2>Bubble Sort</h2>
-  <div id="chart"></div>
-  <p id="label"></p>
-  <button onclick="prev()">Prev</button>
-  <button id="playBtn" onclick="togglePlay()">Play</button>
-  <button onclick="next()">Next</button>
-<script>
-const steps = __STEPS__;
-let idx = 0, timer = null;
-const chart = document.getElementById('chart');
-const label = document.getElementById('label');
+CODE = [
+    "for i in range(n - 1):",
+    "    for j in range(n - 1 - i):",
+    "        if a[j] > a[j + 1]:",
+    "            swap(a[j], a[j + 1])",
+]
 
-function render() {
-  const s = steps[idx];
-  const max = Math.max(...s.array);
-  chart.innerHTML = '';
-  s.array.forEach((v, k) => {
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    bar.style.height = (v / max * 200) + 'px';
-    bar.textContent = v;
-    if (s.type === 'done') bar.classList.add('done');
-    else if (k === s.i || k === s.j) bar.classList.add(s.type);
-    chart.appendChild(bar);
-  });
-  label.textContent = 'Step ' + (idx + 1) + '/' + steps.length + ': ' +
-    (s.type === 'done' ? 'Sorted!' : s.type + ' index ' + s.i + ' and ' + s.j);
-}
-function next() { if (idx < steps.length - 1) { idx++; render(); } else stop(); }
-function prev() { if (idx > 0) { idx--; render(); } }
-function stop() { clearInterval(timer); timer = null;
-                  document.getElementById('playBtn').textContent = 'Play'; }
-function togglePlay() {
-  if (timer) { stop(); return; }
-  if (idx === steps.length - 1) idx = 0;
-  document.getElementById('playBtn').textContent = 'Pause';
-  timer = setInterval(next, 700);
-}
-render();
-</script>
-</body>
-</html>
-"""
+def bubble_sort_steps(arr):
+    a = arr[:]
+    n = len(a)
+    ids = list(range(n))        # tracks each bar so swaps can glide
+    steps, sorted_pos = [], []
+    stats = {"Comparisons": 0, "Swaps": 0}
+
+    def add(line, msg, compare=(), swap=()):
+        steps.append({
+            "line": line, "msg": msg, "stats": dict(stats),
+            "state": {"order": ids[:], "compare": list(compare),
+                      "swap": list(swap), "sorted": sorted_pos[:]},
+        })
+
+    add(0, f"Start with {a}. Each pass pushes the largest remaining value to the end.")
+    for i in range(n - 1):
+        for j in range(n - 1 - i):
+            stats["Comparisons"] += 1
+            add(2, f"Compare {a[j]} and {a[j + 1]}", compare=[j, j + 1])
+            if a[j] > a[j + 1]:
+                x, y = a[j], a[j + 1]
+                a[j], a[j + 1] = y, x
+                ids[j], ids[j + 1] = ids[j + 1], ids[j]
+                stats["Swaps"] += 1
+                add(3, f"{x} > {y}, so swap them", swap=[j, j + 1])
+            else:
+                add(2, f"{a[j]} <= {a[j + 1]}, already in order", compare=[j, j + 1])
+        sorted_pos.append(n - 1 - i)
+        add(0, f"Pass {i + 1} done: {a[n - 1 - i]} is now in its final place")
+    sorted_pos[:] = list(range(n))
+    add(0, f"Sorted! Result: {a}")
+    return steps
 
 def create_animation(arr, path="frontend/bubble_sort.html"):
     steps = bubble_sort_steps(arr)
-    html = TEMPLATE.replace("__STEPS__", json.dumps(steps))
+    data = {"title": "Bubble Sort", "renderer": "bars", "values": arr,
+            "code": CODE, "steps": steps}
     with open(path, "w", encoding="utf-8") as f:
-        f.write(html)
+        f.write(build_html(data))
     return path, len(steps)
 
 if __name__ == "__main__":

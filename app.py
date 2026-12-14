@@ -28,7 +28,7 @@ for item in st.session_state.history:
     with st.chat_message(item["role"]):
         st.markdown(item["text"])
         if item.get("anim_html"):
-            components.html(item["anim_html"], height=520)
+            components.html(item["anim_html"], height=720)
 
 question = st.chat_input("e.g. Explain bubble sort and show it on 5 3 8 1")
 
