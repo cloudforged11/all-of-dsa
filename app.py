@@ -1,7 +1,5 @@
 import sys
 import streamlit as st
-st.write("Secret found:", "GROQ_API_KEY" in st.secrets)
-st.write("Secret keys:", list(st.secrets.keys()))
 import streamlit.components.v1 as components
 from groq import RateLimitError
 
