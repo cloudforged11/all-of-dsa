@@ -24,14 +24,12 @@ for q in questions:
 
     used = list(dict.fromkeys(A.TOOL_LOG))
     forbidden = q.get("forbidden_tools", [])
+    must = q.get("must_mention", [])
     ok = (set(q["expected_tools"]).issubset(used)
           and not any(t in used for t in forbidden)
+          and (not must or any(m in answer.lower() for m in must))
+          and not any(m in answer for m in q.get("must_not_mention", []))
           and not answer.startswith("ERROR"))
-    passed += ok
-    results.append({"question": q["question"], "expected": q["expected_tools"],
-                    "used": used, "passed": ok, "answer": answer})
-    print(("PASS" if ok else "FAIL"), "|", q["question"], "| used:", used)
-    time.sleep(15)   # stay under free-tier limits
 
 print(f"\nScore: {passed}/{len(questions)}")
 with open("evals/results.json", "w", encoding="utf-8") as f:

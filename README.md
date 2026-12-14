@@ -26,7 +26,7 @@ Animations come from real algorithm runs, not LLM-generated drawings, so they ar
 Python, Groq API (open-source models), ChromaDB, Streamlit, plain JS for animations. Agent loop written from scratch, no framework.
 
 ## Evaluation
-Tested on 30 questions for correct tool choice: **X/30 passed**. Includes negative tests (unsupported algorithms, small talk).
+Tested on 30 questions for correct tool choice: **29/30 on first run (tool-choice accuracy). Hardening the checks and re-running**. Includes negative tests (unsupported algorithms, small talk).
 Handled failures: invalid tool-call formats (retry), rate limits (model fallback).
 
 ## Limitations
