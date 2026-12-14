@@ -1,0 +1,114 @@
+[
+  {
+    "question": "What is bubble sort?",
+    "expected": [
+      "search_notes"
+    ],
+    "used": [
+      "search_notes"
+    ],
+    "passed": true,
+    "answer": "**Bubble Sort** is a simple comparison-based sorting algorithm that repeatedly steps through a list, compares adjacent elements, and swaps them if they're in the wrong order. This repeats until no swaps are needed.\n\n**Intuition:** Think of air bubbles rising to the surface. With each pass, the largest unsorted element \"bubbles up\" to the end, and the algorithm ignores it in future passes.\n\nWant me to show you an animation or the code?"
+  },
+  {
+    "question": "What are common mistakes in binary search?",
+    "expected": [
+      "search_notes"
+    ],
+    "used": [
+      "search_notes"
+    ],
+    "passed": true,
+    "answer": "Common mistakes in binary search:\n\n- **Infinite loops from wrong pointer updates** \u2014 e.g., using `low = mid` instead of `low = mid + 1` (or `high = mid` instead of `high = mid - 1`) when narrowing the range.\n- **Off-by-one errors** \u2014 incorrect initialization of `low`/`high` or wrong loop condition (`<` vs `<=`), causing out-of-bounds access or missing the target.\n- **Wrong comparison operator** \u2014 using `<=` instead of `<` (or vice versa) can break correctness, especially when finding insertion points or boundaries.\n- **Miscomputing `mid`** \u2014 using `(low + high) // 2` can overflow in some languages; prefer `low + (high - low) // 2`.\n- **Assuming the array is sorted** \u2014 binary search only works on sorted data; running it on unsorted input gives wrong results."
+  },
+  {
+    "question": "Explain BFS",
+    "expected": [
+      "search_notes"
+    ],
+    "used": [
+      "search_notes"
+    ],
+    "passed": true,
+    "answer": "**BFS (Breadth-First Search)** is a graph/tree traversal algorithm that explores all neighboring nodes at the current depth level before moving to the next depth level.\n\n**How it works:**\n1. Start at a source node, mark it visited, and enqueue it.\n2. Dequeue a node, then enqueue all its unvisited neighbors (marking them visited immediately).\n3. Repeat until the queue is empty.\n\n**Key points:**\n- Uses a **queue** (FIFO) \u2014 this is what makes it level-by-level.\n- **Complexity:** O(V + E) for graphs, O(N) for trees.\n- Finds the **shortest path in unweighted graphs** (fewest edges).\n\n**Common mistakes:**\n- Marking nodes visited on *dequeue* instead of *enqueue* \u2192 duplicates in the queue.\n- Forgetting a `visited` set on graphs \u2192 infinite loop on cycles.\n- Using BFS for **weighted** shortest paths \u2192 use Dijkstra's instead.\n\nWant me to animate BFS on a sample graph?"
+  },
+  {
+    "question": "Show bubble sort on 5 3 8 1",
+    "expected": [
+      "visualize"
+    ],
+    "used": [
+      "visualize"
+    ],
+    "passed": true,
+    "answer": "Bubble sort animation for [5, 3, 8, 1] is ready \u2014 open `frontend/bubble_sort.html` to watch it run (11 steps)."
+  },
+  {
+    "question": "Visualize binary search for 7 in 1 3 5 7 9",
+    "expected": [
+      "visualize"
+    ],
+    "used": [
+      "visualize"
+    ],
+    "passed": true,
+    "answer": "Binary search animation for target 7 in [1, 3, 5, 7, 9] is ready. Open the saved HTML file: **frontend/binary_search.html**\n\nQuick recap: check the middle (5), go right, then find 7 at index 3."
+  },
+  {
+    "question": "Animate BFS on edges 0-1, 0-2, 1-3 starting from 0",
+    "expected": [
+      "visualize"
+    ],
+    "used": [
+      "visualize"
+    ],
+    "passed": true,
+    "answer": "BFS animation is ready \u2014 open the saved file `frontend/bfs.html` to watch it run from node 0."
+  },
+  {
+    "question": "Give me bubble sort in Python and verify it works",
+    "expected": [
+      "run_code"
+    ],
+    "used": [
+      "run_code"
+    ],
+    "passed": true,
+    "answer": "All tests passed. Here's the verified bubble sort:\n\n```python\ndef bubble_sort(arr):\n    a = arr[:]\n    n = len(a)\n    for i in range(n):\n        swapped = False\n        for j in range(0, n - i - 1):\n            if a[j] > a[j + 1]:\n                a[j], a[j + 1] = a[j + 1], a[j]\n                swapped = True\n        if not swapped:\n            break\n    return a\n```\n\n**How it works:** Repeatedly swaps adjacent out-of-order elements, \"bubbling\" the largest value to the end each pass. The `swapped` flag lets it exit early if a pass makes no swaps (already sorted).\n\n**Complexity:**\n- Time: O(n\u00b2) worst/average, O(n) best (already sorted, thanks to the early exit)\n- Space: O(1) in-place (O(n) here since we copy the input to avoid mutating it)\n\nVerified against empty, single-element, duplicates, sorted, and reverse-sorted inputs."
+  },
+  {
+    "question": "Write binary search in Python and test it",
+    "expected": [
+      "run_code"
+    ],
+    "used": [
+      "run_code"
+    ],
+    "passed": true,
+    "answer": "Here's the tested binary search:\n\n```python\ndef binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```\n\n**How it works:**\n- Maintains a search window `[lo, hi]` over a **sorted** array.\n- Each step checks the middle element and discards half the window.\n- Returns the index if found, `-1` otherwise.\n\n**Complexity:** O(log n) time, O(1) space.\n\nAll 7 tests passed (found at start/middle/end, not found, empty array, single-element cases)."
+  },
+  {
+    "question": "Explain BFS and show it on edges 0-1, 0-2, 1-3, 2-3 from 0",
+    "expected": [
+      "search_notes",
+      "visualize"
+    ],
+    "used": [
+      "search_notes",
+      "visualize"
+    ],
+    "passed": true,
+    "answer": "**BFS (Breadth-First Search)** explores a graph level by level: it starts at a source node, visits all its neighbors, then all their neighbors, and so on. It uses a **queue** (FIFO) and a **visited set** to avoid revisiting nodes.\n\nKey points:\n- **Time:** O(V + E), **Space:** O(V)\n- Finds shortest paths in **unweighted** graphs\n- Mark nodes as visited **when enqueuing**, not dequeuing, to avoid duplicates\n\nFor your graph (edges 0-1, 0-2, 1-3, 2-3, start 0), BFS visits: 0 \u2192 1, 2 \u2192 3 (node 3 is reached via 1 first, then skipped via 2).\n\nI've saved the animation \u2014 open **frontend/bfs.html** to watch it run step by step."
+  },
+  {
+    "question": "What is an array?",
+    "expected": [
+      "search_notes"
+    ],
+    "used": [
+      "search_notes"
+    ],
+    "passed": true,
+    "answer": "An **array** is a fundamental data structure that stores a fixed-size collection of elements in **contiguous memory locations**.\n\nKey characteristics:\n- **Indexed access:** Each element is accessed by its position (index), starting at 0.\n- **Same type:** In most languages, all elements are of the same data type.\n- **Fast random access:** Accessing any element by index is **O(1)**.\n- **Fixed size:** The size is usually determined at creation (though dynamic arrays like Python lists can grow).\n\nExample:\n```python\narr = [10, 20, 30, 40]\nprint(arr[2])  # 30\n```\n\nCommon operations:\n| Operation | Time |\n|-----------|------|\n| Access by index | O(1) |\n| Search (linear) | O(n) |\n| Insert at front | O(n) |\n| Append at end | O(1) amortized |\n\nArrays are the building block for many other structures (stacks, queues, heaps, matrices) and are central to algorithms like sorting and binary search."
+  }
+]

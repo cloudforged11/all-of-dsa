@@ -15,6 +15,7 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "qwen/qwen3.8-27b"   # same model that worked in test_llm.py
 LAST_ANIMATION = {"path": None}
+TOOL_LOG = []
 
 # ---- the tool ----
 def visualize(algorithm, array=None, target=None, edges=None, start=None):
@@ -127,6 +128,7 @@ def run_agent(question):
             for call in msg.tool_calls:
                 args = json.loads(call.function.arguments)
                 print(f"[agent used tool: {call.function.name} {args}]")
+                TOOL_LOG.append(call.function.name)
                 result = TOOL_FUNCTIONS[call.function.name](**args)
                 messages.append({"role": "tool", "tool_call_id": call.id,
                                  "name": call.function.name, "content": result})
