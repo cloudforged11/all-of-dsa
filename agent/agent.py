@@ -9,6 +9,7 @@ from make_animation import create_animation
 from groq import RateLimitError
 from groq import RateLimitError, BadRequestError
 from binary_search import create_binary_animation
+from bfs import create_bfs_animation
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -16,15 +17,21 @@ MODEL = "qwen/qwen3.8-27b"   # same model that worked in test_llm.py
 LAST_ANIMATION = {"path": None}
 
 # ---- the tool ----
-def visualize(algorithm, array, target=None):
+def visualize(algorithm, array=None, target=None, edges=None, start=None):
     if algorithm == "bubble_sort":
+        if not array:
+            return "bubble_sort needs an array."
         path, n = create_animation(array)
     elif algorithm == "binary_search":
-        if target is None:
-            return "binary_search needs a target value."
+        if not array or target is None:
+            return "binary_search needs an array and a target."
         path, n = create_binary_animation(array, target)
+    elif algorithm == "bfs":
+        if not edges or start is None:
+            return "bfs needs edges and a start node."
+        path, n = create_bfs_animation(edges, start)
     else:
-        return "Not supported. Supported algorithms: bubble_sort, binary_search."
+        return "Not supported. Supported algorithms: bubble_sort, binary_search, bfs."
     LAST_ANIMATION["path"] = path
     return f"Animation saved to {path} with {n} steps."
 
@@ -46,19 +53,22 @@ TOOL_FUNCTIONS = {"visualize": visualize, "search_notes": search_notes, "run_cod
 
 # ---- tool description the LLM reads ----
 TOOLS = [
-    {
+        {
         "type": "function",
         "function": {
             "name": "visualize",
-            "description": "Create an animation of a DSA algorithm. Use whenever the user asks to show, visualize or animate an algorithm. Supported algorithms: bubble_sort, binary_search. binary_search also needs a target value.",
+            "description": "Create an animation of a DSA algorithm. Use whenever the user asks to show, visualize or animate an algorithm. Supported: bubble_sort (needs array), binary_search (needs array and target), bfs (needs edges and start).",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "algorithm": {"type": "string"},
                     "array": {"type": "array", "items": {"type": "integer"}},
                     "target": {"type": "integer", "description": "Value to search for (binary_search only)"},
+                    "edges": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}},
+                              "description": "Graph edges as [a, b] pairs (bfs only)"},
+                    "start": {"type": "integer", "description": "Start node (bfs only)"},
                 },
-            "required": ["algorithm", "array"],
+                "required": ["algorithm"],
             },
         },
     },
