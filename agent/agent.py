@@ -12,7 +12,18 @@ from binary_search import create_binary_animation
 from bfs import create_bfs_animation
 
 load_dotenv()
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+def get_key():
+    key = os.getenv("GROQ_API_KEY")
+    if key:
+        return key
+    try:
+        import streamlit as st
+        return st.secrets["GROQ_API_KEY"]
+    except Exception:
+        return None
+
+client = Groq(api_key=get_key())
+
 MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]   # same model that worked in test_llm.py
 LAST_ANIMATION = {"path": None}
 TOOL_LOG = []
