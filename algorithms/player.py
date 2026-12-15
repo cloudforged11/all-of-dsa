@@ -9,7 +9,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 :root { --bg:#ffffff; --panel:#f1f4f9; --text:#1f2937; --muted:#6b7280;
         --bar:#4a90d9; --cmp:#f5c518; --swap:#ef5350; --done:#2ecc71; --accent:#4a90d9; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#0e1117; --panel:#1a1f2b; --text:#e5e7eb; --muted:#9ca3af; }
+  :root { --bg:#0e1117; --panel:#1a1f2b; --text:#e5e7eb; --muted:#9ca3af; --pivot:#a78bfa; }
 }
 * { box-sizing: border-box; }
 body { margin:0; padding:14px; font-family: system-ui, sans-serif;
@@ -19,6 +19,7 @@ h2 { margin:0 0 10px; font-size:20px; }
 .bar { position:absolute; bottom:0; display:flex; justify-content:center; padding-top:5px;
        color:#fff; font-weight:600; background:var(--bar); border-radius:6px 6px 0 0;
        transition: left .35s ease, height .35s ease, background .2s; }
+.bar.pivot { background:var(--pivot); }
 .bar.compare { background:var(--cmp); color:#222; }
 .bar.swap { background:var(--swap); }
 .bar.sorted { background:var(--done); }
@@ -96,6 +97,7 @@ const renderers = {
         el.style.left = (offset + pos * stride) + 'px';
         el.className = 'bar';
         if (s.sorted.includes(pos)) el.classList.add('sorted');
+        if (s.pivot && s.pivot.includes(pos)) el.classList.add('pivot');
         if (s.compare.includes(pos)) el.classList.add('compare');
         if (s.swap.includes(pos)) el.classList.add('swap');
       });
@@ -139,7 +141,7 @@ $('title').textContent = D.title;
 $('scrub').max = steps.length - 1;
 $('code').innerHTML = D.code.map(l => '<span class="line"></span>').join('');
 document.querySelectorAll('.line').forEach((el, k) => el.textContent = D.code[k]);
-$('legend').innerHTML = R.legend.map(([c, t]) => '<span style="background:' + c + '"></span>' + t).join('');
+$('legend').innerHTML = (D.pivot_label ? R.legend.concat([['var(--pivot)', D.pivot_label]]) : R.legend).map(([c, t]) => '<span style="background:' + c + '"></span>' + t).join('');
 R.init();
 render();
 </script>
