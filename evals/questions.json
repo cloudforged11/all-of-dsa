@@ -28,5 +28,8 @@
   {"question": "Show bubble sort on 7", "expected_tools": ["visualize"], "must_not_mention": ["5, 3, 8"]},
   {"question": "What is a linked list?", "expected_tools": ["search_notes"]},
   {"question": "What is a stack?", "expected_tools": ["search_notes"]},
-  {"question": "Common mistakes in BFS?", "expected_tools": ["search_notes"]}
+  {"question": "Common mistakes in BFS?", "expected_tools": ["search_notes"]},
+  {"question": "Show a stack with push 4, push 7, pop", "expected_tools": ["visualize"]},
+  {"question": "Visualize a queue with enqueue 1, enqueue 2, dequeue", "expected_tools": ["visualize"]},
+  {"question": "Animate a linked list with insert_tail 3, insert_tail 9, delete 3", "expected_tools": ["visualize"]}
 ]

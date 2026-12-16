@@ -10,6 +10,8 @@ from groq import RateLimitError
 from groq import RateLimitError, BadRequestError
 from binary_search import create_binary_animation
 from bfs import create_bfs_animation
+from sorting import create_sort_animation, SORTS
+from structures import create_structure_animation, STRUCTS
 
 load_dotenv()
 def get_key():
@@ -29,7 +31,7 @@ LAST_ANIMATION = {"path": None}
 TOOL_LOG = []
 
 # ---- the tool ----
-def visualize(algorithm, array=None, target=None, edges=None, start=None):
+def visualize(algorithm, array=None, target=None, edges=None, start=None, operations=None):
     if algorithm == "bubble_sort":
         if not array:
             return "bubble_sort needs an array."
@@ -42,8 +44,16 @@ def visualize(algorithm, array=None, target=None, edges=None, start=None):
         if not edges or start is None:
             return "bfs needs edges and a start node."
         path, n = create_bfs_animation(edges, start)
+    elif algorithm in SORTS:
+        if not array:
+            return f"{algorithm} needs an array."
+        if len(array) > 15:
+            return "Use at most 15 values so the animation stays readable."
+        path, n = create_sort_animation(algorithm, array)
+    elif algorithm in STRUCTS:
+        path, n = create_structure_animation(algorithm, operations)
     else:
-        return "Not supported. Supported algorithms: bubble_sort, binary_search, bfs."
+        return "Not supported. Supported algorithms: bubble_sort, binary_search, bfs, insertion_sort, selection_sort, quick_sort ."
     LAST_ANIMATION["path"] = path
     return f"Animation saved to {path} with {n} steps."
 
@@ -69,7 +79,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "visualize",
-            "description": "Create an animation of a DSA algorithm. Use whenever the user asks to show, visualize or animate an algorithm. Supported: bubble_sort (needs array), binary_search (needs array and target), bfs (needs edges and start).",
+            "description": "Create an animation of a DSA algorithm or data structure. Use whenever the user asks to show, visualize or animate one. Supported: bubble_sort, insertion_sort, selection_sort, quick_sort (need array), binary_search (array and target), bfs (edges and start), stack, queue, linked_list (optional operations; a demo is used if none given).",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -79,6 +89,8 @@ TOOLS = [
                     "edges": {"type": "array", "items": {"type": "array", "items": {"type": "integer"}},
                               "description": "Graph edges as [a, b] pairs (bfs only)"},
                     "start": {"type": "integer", "description": "Start node (bfs only)"},
+                    "operations": {"type": "array", "items": {"type": "string"},
+                                   "description": "stack: 'push 5', 'pop', 'peek'. queue: 'enqueue 5', 'dequeue', 'front'. linked_list: 'insert_head 5', 'insert_tail 7', 'delete 5', 'search 7'."},
                 },
                 "required": ["algorithm"],
             },
